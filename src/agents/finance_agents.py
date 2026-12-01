@@ -39,7 +39,7 @@ def tool_noticias_mercado(ticker: str) -> str:
 # Fábrica de Agentes Especialistas
 # ---------------------------------------------------------------------------
 
-def criar_agente_tecnico(llm: Any) -> Agent:
+def criar_agente_tecnico(llm: Any, verbose: bool = True) -> Agent:
     """Cria o Analista Técnico / Quantitativo."""
     return Agent(
         role="Analista Técnico e Quantitativo Sênior da B3",
@@ -55,12 +55,16 @@ def criar_agente_tecnico(llm: Any) -> Agent:
         ),
         tools=[tool_indicadores_tecnicos],
         llm=llm,
-        verbose=True,
-        memory=False
+        verbose=verbose,
+        memory=False,
+        allow_delegation=False,
+        max_iter=4,
+        max_retry_limit=1,
+        max_execution_time=90
     )
 
 
-def criar_agente_sentimento(llm: Any) -> Agent:
+def criar_agente_sentimento(llm: Any, verbose: bool = True) -> Agent:
     """Cria o Analista Macroeconômico e de Sentimento de Notícias."""
     return Agent(
         role="Analista de Inteligência de Mercado e Sentimento de Notícias",
@@ -75,12 +79,16 @@ def criar_agente_sentimento(llm: Any) -> Agent:
         ),
         tools=[tool_noticias_mercado],
         llm=llm,
-        verbose=True,
-        memory=False
+        verbose=verbose,
+        memory=False,
+        allow_delegation=False,
+        max_iter=4,
+        max_retry_limit=1,
+        max_execution_time=90
     )
 
 
-def criar_agente_diretor(llm: Any) -> Agent:
+def criar_agente_diretor(llm: Any, verbose: bool = True) -> Agent:
     """Cria o Diretor de Investimentos e Gestor de Portfólio (Decisor Final)."""
     return Agent(
         role="Diretor de Investimentos e Gestor de Portfólio (Chief Investment Officer)",
@@ -97,14 +105,18 @@ def criar_agente_diretor(llm: Any) -> Agent:
         ),
         tools=[],  # O Diretor não busca dados brutos; ele delibera sobre as análises dos especialistas
         llm=llm,
-        verbose=True,
-        memory=False
+        verbose=verbose,
+        memory=False,
+        allow_delegation=False,
+        max_iter=4,
+        max_retry_limit=1,
+        max_execution_time=90
     )
 
 
-def criar_comite_investimento(llm: Any) -> Tuple[Agent, Agent, Agent]:
+def criar_comite_investimento(llm: Any, verbose: bool = True) -> Tuple[Agent, Agent, Agent]:
     """Instancia os três agentes do comitê."""
-    agente_tecnico = criar_agente_tecnico(llm)
-    agente_sentimento = criar_agente_sentimento(llm)
-    agente_diretor = criar_agente_diretor(llm)
+    agente_tecnico = criar_agente_tecnico(llm, verbose=verbose)
+    agente_sentimento = criar_agente_sentimento(llm, verbose=verbose)
+    agente_diretor = criar_agente_diretor(llm, verbose=verbose)
     return agente_tecnico, agente_sentimento, agente_diretor

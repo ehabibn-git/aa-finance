@@ -9,9 +9,14 @@ ferramenta garante determinismo matemático: os números são calculados em Pyth
 e a LLM é responsável apenas pela interpretação analítica dos resultados.
 """
 
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Tuple
+import time
 import pandas as pd
 import yfinance as yf
+
+
+_CACHE_INDICADORES: Dict[Tuple[str, int], Tuple[float, Dict[str, Any]]] = {}
+_CACHE_TTL_SEGUNDOS = 300
 
 
 def formatar_ticker_b3(ticker: str) -> str:
@@ -47,17 +52,28 @@ def calcular_rsi(series_precos: pd.Series, periodos: int = 14) -> pd.Series:
     return rsi
 
 
-def obter_indicadores_tecnicos(ticker: str, dias_historico: int = 60) -> Dict[str, Any]:
+def obter_indicadores_tecnicos(
+    ticker: str,
+    dias_historico: int = 60,
+    usar_cache: bool = True
+) -> Dict[str, Any]:
     """Coleta o histórico de cotações da B3 e calcula os indicadores técnicos determinísticos.
     
     Args:
         ticker: Código da ação (ex: 'PETR4', 'VALE3', 'ITUB4').
         dias_historico: Quantidade de dias de histórico a buscar (padrão: 60).
+        usar_cache: Reaproveita coleta recente (TTL 5 min) para evitar chamadas duplicadas.
         
     Returns:
         Dicionário estruturado com as cotações e os indicadores calculados.
     """
     simbolo = formatar_ticker_b3(ticker)
+    chave_cache = (simbolo, dias_historico)
+
+    if usar_cache and chave_cache in _CACHE_INDICADORES:
+        timestamp, dados_cacheados = _CACHE_INDICADORES[chave_cache]
+        if (time.monotonic() - timestamp) < _CACHE_TTL_SEGUNDOS:
+            return dict(dados_cacheados)
     
     # Baixar cotações via yfinance
     ativo = yf.Ticker(simbolo)
@@ -125,6 +141,9 @@ def obter_indicadores_tecnicos(ticker: str, dias_historico: int = 60) -> Dict[st
         )
     }
     
+    if usar_cache:
+        _CACHE_INDICADORES[chave_cache] = (time.monotonic(), dict(resultado))
+
     return resultado
 
 
